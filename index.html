@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Emoji Dictionary PWA</title>
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body class="bg-light text-dark">
+
+<div class="container py-4">
+  <h1 class="text-center mb-4">🔍 Emoji Dictionary</h1>
+
+  <!-- Profile Section -->
+  <div id="profileSection" class="card p-3 mb-4 shadow-sm">
+    <input type="text" id="usernameInput" class="form-control mb-2" placeholder="Enter your name">
+    <input type="file" id="profilePicInput" class="form-control mb-2" accept="image/*">
+    <button class="btn btn-success w-100" onclick="saveProfile()">
+      <i class="bi bi-person-check"></i> Save Profile
+    </button>
+  </div>
+
+  <!-- Display profile -->
+  <div id="userProfile" class="text-center mb-4" style="display:none;">
+    <img id="profilePic" alt="Profile Picture" width="80" height="80" class="rounded-circle border border-success mb-2">
+    <p id="welcome" class="fw-bold"></p>
+    <button class="btn btn-outline-primary btn-sm" onclick="editProfile()">
+      <i class="bi bi-pencil"></i> Edit Profile
+    </button>
+  </div>
+
+  <!-- Emoji search -->
+  <div class="input-group mb-3">
+    <input type="text" id="emojiInput" class="form-control" placeholder="Enter emoji (e.g. 😂)">
+    <button class="btn btn-primary" onclick="findEmoji()">
+      <i class="bi bi-search"></i> Find Meaning
+    </button>
+  </div>
+
+  <!-- Results -->
+  <p id="result" class="fs-5 text-center"></p>
+
+  <!-- Controls -->
+  <div class="d-flex justify-content-between mb-3">
+    <button class="btn btn-dark" onclick="toggleTheme()">
+      <i class="bi bi-moon-stars"></i> 
+    </button>
+    <button class="btn btn-danger" onclick="clearHistory()">
+      <i class="bi bi-trash"></i> Clear History
+    </button>
+  </div>
+
+  <!-- History -->
+  <h3 class="mb-3">📜 Search History</h3>
+  <ul id="historyList" class="list-group"></ul>
+</div>
+<center>
+<h6>
+      MADE WITH ❤️ BY UNIQUE CONCEPT.
+</h6>
+
+</center>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+      
+      
+      const apiKey = "640941520519b62422f8cf9666a276e3a3b276ba";
+const baseUrl = "https://emoji-api.com/emojis";
+
+// Load profile + history + theme on startup
+window.onload = () => {
+  loadProfile();
+  loadHistory();
+  loadTheme();
+};
+
+// Save profile (name + pic)
+function saveProfile() {
+  const username = document.getElementById("usernameInput").value;
+  const file = document.getElementById("profilePicInput").files[0];
+
+  if (!username) {
+    alert("Please enter your name");
+    return;
+  }
+
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      localStorage.setItem("profilePic", e.target.result);
+      localStorage.setItem("username", username);
+      showProfile(username, e.target.result);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    localStorage.setItem("username", username);
+    showProfile(username, localStorage.getItem("profilePic"));
+  }
+}
+
+// Show profile UI
+function showProfile(username, pic) {
+  document.getElementById("welcome").innerText = `👋 Welcome, ${username}!`;
+  if (pic) {
+    document.getElementById("profilePic").src = pic;
+  }
+  document.getElementById("profileSection").style.display = "none";
+  document.getElementById("userProfile").style.display = "block";
+}
+
+// Load saved profile
+function loadProfile() {
+  const savedUser = localStorage.getItem("username");
+  const savedPic = localStorage.getItem("profilePic");
+
+  if (savedUser) {
+    showProfile(savedUser, savedPic);
+  }
+}
+
+// Edit profile
+function editProfile() {
+  document.getElementById("profileSection").style.display = "block";
+  document.getElementById("userProfile").style.display = "none";
+}
+
+// Find emoji meaning
+async function findEmoji() {
+  const emoji = document.getElementById("emojiInput").value.trim();
+  if (!emoji) return;
+
+  try {
+    const res = await fetch(`${baseUrl}?search=${encodeURIComponent(emoji)}&access_key=${apiKey}`);
+    const data = await res.json();
+
+    if (data.length > 0) {
+      document.getElementById("result").innerText = `${emoji} = ${data[0].unicodeName}`;
+      saveHistory(emoji, data[0].unicodeName);
+    } else {
+      document.getElementById("result").innerText = "❌ Emoji not found";
+    }
+  } catch (err) {
+    document.getElementById("result").innerText = "⚠️ Error fetching emoji data";
+  }
+}
+
+// Save search history
+function saveHistory(emoji, meaning) {
+  let history = JSON.parse(localStorage.getItem("history")) || [];
+  history.unshift({ emoji, meaning });
+  if (history.length > 10) history.pop();
+  localStorage.setItem("history", JSON.stringify(history));
+  loadHistory();
+}
+
+// Load search history
+function loadHistory() {
+  const history = JSON.parse(localStorage.getItem("history")) || [];
+  const historyList = document.getElementById("historyList");
+  historyList.innerHTML = "";
+  history.forEach(item => {
+    const li = document.createElement("li");
+    li.className = "list-group-item";
+    li.innerText = `${item.emoji} → ${item.meaning}`;
+    historyList.appendChild(li);
+  });
+}
+
+// Clear history
+function clearHistory() {
+  localStorage.removeItem("history");
+  loadHistory();
+}
+
+// Toggle theme
+function toggleTheme() {
+  const body = document.body;
+  if (body.classList.contains("bg-light")) {
+    body.classList.replace("bg-light", "bg-dark");
+    body.classList.replace("text-dark", "text-light");
+    localStorage.setItem("theme", "dark");
+  } else {
+    body.classList.replace("bg-dark", "bg-light");
+    body.classList.replace("text-light", "text-dark");
+    localStorage.setItem("theme", "light");
+  }
+}
+
+// Load saved theme
+function loadTheme() {
+  const theme = localStorage.getItem("theme") || "light";
+  const body = document.body;
+  if (theme === "dark") {
+    body.classList.replace("bg-light", "bg-dark");
+    body.classList.replace("text-dark", "text-light");
+  }
+}
+
+      
+      
+      
+      
+</script>
+</body>
+</html>
